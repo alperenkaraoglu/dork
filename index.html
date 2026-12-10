@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domain OSINT Aracı</title>
+  <style>
+    :root {
+      --bg: #090612;
+      --surface: #130d22;
+      --surface-hover: #1c1332;
+      --border: #311f54;
+      --border-subtle: rgba(184, 107, 255, 0.16);
+      --border-focus: #a855f7;
+      --text: #f3ecff;
+      --muted: #afa1cc;
+      --accent: #b86bff;
+      --accent-lavender: #d8b4fe;
+      --danger: #f472b6;
+
+      --s-1: 4px;
+      --s-2: 8px;
+      --s-3: 12px;
+      --s-4: 16px;
+      --s-5: 24px;
+      --s-6: 32px;
+      --s-7: 48px;
+      --s-8: 64px;
+
+      --r-sm: 4px;
+      --r-md: 6px;
+      --r-lg: 8px;
+
+      --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, rgba(126, 34, 206, 0.14), transparent 55%), var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      padding: var(--s-7) var(--s-5) var(--s-8);
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: var(--s-5);
+      z-index: 20;
+      padding: var(--s-2) var(--s-4);
+      background: var(--accent);
+      color: #090612;
+      font-weight: 600;
+      font-size: 14px;
+      border-radius: var(--r-sm);
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: var(--s-4);
+      outline: 2px solid var(--accent-lavender);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: var(--s-6);
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: var(--s-2);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 62ch;
+    }
+
+    .input-panel {
+      margin-bottom: var(--s-7);
+    }
+
+    label {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-lavender);
+      margin-bottom: var(--s-2);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: stretch;
+      gap: var(--s-2);
+    }
+
+    input[type="text"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 48px;
+      padding: 0 var(--s-4);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]::placeholder {
+      color: #776799;
+    }
+
+    input[type="text"]:focus-visible {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.24);
+    }
+
+    .btn-secondary {
+      flex: 0 0 auto;
+      height: 48px;
+      padding: 0 var(--s-4);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--accent-lavender);
+      outline-offset: 2px;
+    }
+
+    .btn-secondary:disabled {
+      color: #6d5f8c;
+      border-color: rgba(49, 31, 84, 0.55);
+      cursor: not-allowed;
+    }
+
+    .status-line {
+      min-height: 22px;
+      margin-top: var(--s-2);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-line.is-active {
+      color: var(--accent-lavender);
+    }
+
+    .status-line.is-error {
+      color: var(--danger);
+    }
+
+    .section-block + .section-block {
+      margin-top: var(--s-7);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--s-4);
+      margin-bottom: var(--s-4);
+    }
+
+    h2 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .section-count {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .google-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+
+    .passive-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--s-3);
+    }
+
+    .osint-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      min-width: 0;
+      min-height: 44px;
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: var(--s-4);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .osint-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .osint-card.passive:hover {
+      border-color: var(--accent-lavender);
+    }
+
+    .osint-card:active {
+      transform: translateY(0);
+    }
+
+    .osint-card:focus-visible {
+      outline: 2px solid var(--accent-lavender);
+      outline-offset: 2px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .card-action {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-1);
+      flex: 0 0 auto;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-lavender);
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+
+    .ext-icon {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.15s ease;
+    }
+
+    .osint-card:hover .ext-icon {
+      transform: translate(2px, -2px);
+    }
+
+    .card-desc {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 62ch;
+    }
+
+    .card-query {
+      margin-top: var(--s-1);
+      padding-top: var(--s-2);
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent-lavender);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .osint-card.passive .card-query {
+      margin-top: auto;
+    }
+
+    footer {
+      margin-top: var(--s-7);
+      padding-top: var(--s-4);
+      border-top: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 767px) {
+      .passive-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: var(--s-6) var(--s-4) var(--s-7);
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .btn-secondary {
+        width: 100%;
+      }
+
+      .card-top {
+        flex-direction: column;
+        gap: var(--s-1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+
+      .osint-card:hover,
+      .osint-card:active,
+      .osint-card:hover .ext-icon,
+      .btn-secondary:active:not(:disabled) {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">İçeriğe geç</a>
+
+  <main id="main-content" class="wrap">
+    <header>
+      <h1>Domain OSINT Aracı</h1>
+      <p class="subtitle">Alan adını girin; açık kaynak aramalarını ve pasif kayıt servislerini doğrudan yeni sekmede açın.</p>
+    </header>
+
+    <section class="input-panel" aria-label="Hedef alan adı girişi">
+      <label for="domain-input">Hedef alan adı</label>
+      <div class="input-row">
+        <input
+          id="domain-input"
+          type="text"
+          placeholder="ornek.com"
+          autocomplete="off"
+          spellcheck="false"
+          autofocus
+        />
+        <button id="clear-btn" type="button" class="btn-secondary" disabled>Alanı temizle</button>
+      </div>
+      <div id="status-line" class="status-line" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="section-block" aria-labelledby="google-osint-heading">
+      <div class="section-head">
+        <h2 id="google-osint-heading">Google OSINT aramaları</h2>
+        <span class="section-count">5 sorgu</span>
+      </div>
+      <div id="google-osint-list" class="google-list"></div>
+    </section>
+
+    <section class="section-block" aria-labelledby="passive-osint-heading">
+      <div class="section-head">
+        <h2 id="passive-osint-heading">Doğrudan pasif OSINT kaynakları</h2>
+        <span class="section-count">3 servis</span>
+      </div>
+      <div id="passive-osint-list" class="passive-grid"></div>
+    </section>
+
+    <footer>
+      Yalnızca kamuya açık kaynaklar üzerinde pasif bilgi toplama (OSINT) ve eğitim amaçlı kullanın.
+    </footer>
+  </main>
+
+  <script>
+    const GOOGLE_OSINT_SABLONLARI = [
+      {
+        id: "subdomains",
+        etiket: "Alt alan adları",
+        sorgu: "site:{domain} -inurl:www",
+        aciklama: "Ana site (www) dışındaki indekslenmiş alt alan adlarını listeler."
+      },
+      {
+        id: "documents",
+        etiket: "Kamuya açık belgeler (PDF, Word, Excel)",
+        sorgu: "site:{domain} (filetype:pdf OR filetype:docx OR filetype:xlsx)",
+        aciklama: "Sitede yayınlanan açık rapor, duyuru ve tablo dosyalarını bulur."
+      },
+      {
+        id: "emails",
+        etiket: "E-posta ve iletişim kayıtları",
+        sorgu: 'intext:"@{domain}" ("e-posta" OR "e-mail" OR "email" OR "info@{domain}" OR "iletisim@{domain}" OR "contact@{domain}")',
+        aciklama: "Google'ın tek başına @ işaretini yoksaymasını aşarak doğrudan e-posta içeren sayfaları bulur."
+      },
+      {
+        id: "mentions",
+        etiket: "Dış sitelerdeki bahisler ve haberler",
+        sorgu: '"{domain}" -site:{domain}',
+        aciklama: "Alan adının kendi sitesi dışındaki haber, duyuru ve web sayfalarında nerelerde geçtiğini gösterir."
+      },
+      {
+        id: "social",
+        etiket: "Sosyal medya ve platform hesapları",
+        sorgu: '"{domain}" (site:linkedin.com OR site:github.com OR site:x.com OR site:instagram.com)',
+        aciklama: "Kurumun LinkedIn, GitHub, X ve Instagram üzerindeki açık hesap ve paylaşımlarını bulur."
+      }
+    ];
+
+    const PASIF_OSINT_KAYNAKLARI = [
+      {
+        id: "wayback",
+        etiket: "Wayback Machine",
+        urlSablon: "https://web.archive.org/web/*/{domain}",
+        aciklama: "Sitenin geçmiş yıllardaki arşivlenmiş sürümlerini açar."
+      },
+      {
+        id: "crtsh",
+        etiket: "Sertifika kayıtları (crt.sh)",
+        urlSablon: "https://crt.sh/?q={domain}",
+        aciklama: "SSL sertifika şeffaflık kayıtlarından alt alan adlarını listeler."
+      },
+      {
+        id: "whois",
+        etiket: "WHOIS ve DNS (who.is)",
+        urlSablon: "https://who.is/whois/{domain}",
+        aciklama: "Alan adı kayıt bilgileri, isim sunucuları ve DNS kayıtlarını gösterir."
+      }
+    ];
+
+    const domainInput = document.getElementById("domain-input");
+    const clearBtn = document.getElementById("clear-btn");
+    const statusLine = document.getElementById("status-line");
+    const googleList = document.getElementById("google-osint-list");
+    const passiveList = document.getElementById("passive-osint-list");
+
+    const DOMAIN_REGEX = /^[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?(?:\.[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?)+$/u;
+
+    function normalizeDomain(raw) {
+      let value = raw.trim().toLowerCase();
+      value = value.replace(/^[a-z]+:\/\//, "");
+      if (value.includes("@")) {
+        value = value.split("@").pop();
+      }
+      value = value.split("/")[0].split("?")[0].split("#")[0];
+      value = value.replace(/:\d+$/, "");
+      value = value.replace(/^www\./, "");
+      return value;
+    }
+
+    function isValidDomain(domain) {
+      return DOMAIN_REGEX.test(domain);
+    }
+
+    function applyDomain(template, domain) {
+      return template.replaceAll("{domain}", domain || "{domain}");
+    }
+
+    function createExternalIcon() {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("aria-hidden", "true");
+      svg.classList.add("ext-icon");
+
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", "M5 3.5H12.5M12.5 3.5V11M12.5 3.5L4 12");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "1.6");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function setStatus(message, state) {
+      statusLine.textContent = message;
+      statusLine.className = "status-line" + (state ? " " + state : "");
+    }
+
+    const linkItems = [];
+
+    function createLinkCard(item, isPassive) {
+      const link = document.createElement("a");
+      link.className = isPassive ? "osint-card passive" : "osint-card";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.href = "#";
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+
+      const title = document.createElement("span");
+      title.className = "card-title";
+      title.textContent = item.etiket;
+
+      const action = document.createElement("span");
+      action.className = "card-action";
+      action.append(
+        document.createTextNode(isPassive ? "Kaydı aç" : "Google'da ara"),
+        createExternalIcon()
+      );
+
+      top.append(title, action);
+
+      const desc = document.createElement("span");
+      desc.className = "card-desc";
+      desc.textContent = item.aciklama;
+
+      const code = document.createElement("code");
+      code.className = "card-query";
+
+      link.append(top, desc, code);
+
+      link.addEventListener("click", (event) => {
+        const cleanDomain = normalizeDomain(domainInput.value);
+        if (!cleanDomain) {
+          event.preventDefault();
+          setStatus("Lütfen önce bir hedef alan adı girin (ör. ornek.com).", "is-error");
+          domainInput.focus();
+          return;
+        }
+        if (!isValidDomain(cleanDomain)) {
+          event.preventDefault();
+          setStatus("Geçerli bir alan adı formatı girin (ör. ornek.com veya alt.ornek.com).", "is-error");
+          domainInput.focus();
+          return;
+        }
+        setStatus("Aktif hedef: " + cleanDomain, "is-active");
+      });
+
+      linkItems.push({ item, isPassive, link, code });
+      return link;
+    }
+
+    function initCards() {
+      GOOGLE_OSINT_SABLONLARI.forEach((item) => {
+        googleList.appendChild(createLinkCard(item, false));
+      });
+      PASIF_OSINT_KAYNAKLARI.forEach((item) => {
+        passiveList.appendChild(createLinkCard(item, true));
+      });
+    }
+
+    function updateState() {
+      const raw = domainInput.value;
+      clearBtn.disabled = raw.trim().length === 0;
+
+      const domain = normalizeDomain(raw);
+      const valid = Boolean(domain) && isValidDomain(domain);
+
+      if (!raw.trim()) {
+        setStatus("", "");
+      } else if (valid) {
+        setStatus("Aktif hedef: " + domain, "is-active");
+      } else {
+        setStatus("", "");
+      }
+
+      linkItems.forEach(({ item, isPassive, link, code }) => {
+        if (isPassive) {
+          const previewUrl = applyDomain(item.urlSablon, domain);
+          code.textContent = previewUrl;
+          code.title = previewUrl;
+          link.href = valid
+            ? item.urlSablon.replaceAll("{domain}", encodeURIComponent(domain))
+            : "#";
+        } else {
+          const previewQuery = applyDomain(item.sorgu, domain);
+          code.textContent = previewQuery;
+          code.title = previewQuery;
+          link.href = valid
+            ? "https://www.google.com/search?q=" + encodeURIComponent(previewQuery)
+            : "#";
+        }
+      });
+    }
+
+    domainInput.addEventListener("input", updateState);
+
+    clearBtn.addEventListener("click", () => {
+      domainInput.value = "";
+      updateState();
+      domainInput.focus();
+    });
+
+    initCards();
+    updateState();
+  </script>
+</body>
+</html>
